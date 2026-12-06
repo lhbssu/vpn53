@@ -20,7 +20,7 @@
 
 set -uo pipefail
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 
 # ---------------------------------------------------------------- defaults --
 VPN_PORT="${VPN_PORT:-53}"
@@ -72,9 +72,6 @@ Options:
 
 Environment variables with the same meaning are also accepted:
   VPN_PORT VPN_NET CLIENT_NAME TUN_MTU FORCE TUNE PUBIP
-
-Supported systems: Debian 11+, Ubuntu 20.04+, RHEL/Rocky/Alma 8+, Fedora.
-TCP relay / DNAT passthrough is a separate tool: reality-relay.sh.
 
 Examples:
   bash vpn53.sh                 # zero-config, everything auto-detected

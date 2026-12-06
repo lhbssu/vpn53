@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-12-06
+
+### Removed
+
+- **`reality-relay.sh` is gone.** The relay is out of scope: this project is one
+  thing, an OpenVPN over UDP/53 deployer. Anyone who needs a DNAT hop can add
+  the two iptables lines directly, and `docs/troubleshooting.md` §5.2 still
+  explains the WAN-scoped rule that avoids hijacking tunnel-side HTTPS.
+- Deployer no longer prints a "TCP relay is a separate tool" hint.
+- `scripts/lint.sh` now lints a single script.
+
+### Changed
+
+- README is single-purpose again: no relay section, no install line for it.
+- The `ERR_CERT_COMMON_NAME_INVALID` FAQ entry now describes the raw iptables
+  fix instead of pointing at the removed script.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

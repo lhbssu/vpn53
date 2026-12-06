@@ -12,7 +12,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-SCRIPTS=(vpn53.sh reality-relay.sh)
+SCRIPTS=(vpn53.sh)
 fail=0
 
 echo "== syntax =="

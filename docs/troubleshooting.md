@@ -329,32 +329,32 @@ MTU 列应为设定值。改了 profile 必须**断开重连**才生效。
 
 ### 5.2 443 端口被 DNAT 劫持
 
-用 `reality-relay.sh` 配了 443 转发后，浏览器报 `ERR_CERT_COMMON_NAME_INVALID`。
+服务器上手工加过 443 的 DNAT 转发后，浏览器报 `ERR_CERT_COMMON_NAME_INVALID`。
 
-成因：DNAT 规则 `in` 字段是 `*`，隧道内（`tun0`）的 HTTPS 也被转发到了远端节点。中转脚本自己不会写出这种规则，通常是从别处手抄来的。
+成因：DNAT 规则 `in` 字段是 `*`，隧道内（`tun0`）的 HTTPS 也被转发到了远端节点。
 
 检查：
 
 ```bash
-bash reality-relay.sh --list
+iptables -t nat -L PREROUTING -n -v
 ```
 
 `in` 列（第 4 列）必须是网卡名，不能是 `*`。
 
-修复：
+修复：删掉无网卡限定的那条规则。
 
 ```bash
-# 先删干净
-bash reality-relay.sh -t <target> --remove
-# 重新加（脚本强制带 -i <NIC>）
-bash reality-relay.sh -t <target>
+iptables -t nat -D PREROUTING -p tcp --dport 443 -j DNAT --to-destination <target>
+netfilter-persistent save
 ```
 
-彻底避开冲突就用非 443 端口：
+确需保留 443 转发的话，规则必须带 `-i <NIC>`：
 
 ```bash
-bash reality-relay.sh -t <target> -l 8443
+iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 443 -j DNAT --to-destination <target>
 ```
+
+更省事的做法是换非 443 端口，彻底避开与正常 HTTPS 的冲突。
 
 ### 5.3 分流
 

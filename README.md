@@ -1,20 +1,14 @@
 # vpn53
 
-两个独立的小工具，解决两个不同的问题：
+一键在 VPS 上部署 **OpenVPN over UDP/53** 服务端。
 
-| 工具 | 作用 | 什么时候用 |
-|---|---|---|
-| **[`vpn53.sh`](#vpn53sh)** | 一键部署 OpenVPN over UDP/53 | 网络只放行 DNS 端口，需要一条能出去的隧道 |
-| **[`reality-relay.sh`](#配套脚本reality-relaysh)** | 透明 TCP/UDP 中转 | 能连到这台服务器，但连不到真正的落地节点 |
+面向的场景很具体：**网络只放行 UDP 53（DNS 端口）出站**，其他端口一概被拦。把 VPN 隧道跑在 53 上，是这类环境里最省事、最稳的穿透方式。
 
-两者互不依赖，可以单独用，也可以一起用。
+零配置：公网 IP、网卡、发行版、包管理器、服务名全部自动探测，拿到就跑。
 
 ```bash
-# 只要隧道（需要 root）
+# 一条命令（需要 root）
 curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/vpn53.sh | sudo bash
-
-# 只要中转（需要 root）
-curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh | sudo bash -s -- -t 1.2.3.4:8443
 ```
 
 > 推荐下载后审阅再执行：
@@ -23,14 +17,6 @@ curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh 
 > less vpn53.sh
 > sudo bash vpn53.sh
 > ```
-
----
-
-## vpn53.sh
-
-在 Debian/Ubuntu VPS 上部署 **OpenVPN over UDP/53** 服务端。
-
-面向的场景很具体：**网络只放行 UDP 53（DNS 端口）出站**，其他端口一概被拦。把 VPN 隧道跑在 53 上，是这类环境里最省事、最稳的穿透方式。
 
 ---
 
@@ -58,7 +44,6 @@ curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh 
 - **零配置** — 公网 IP、网卡、发行版、包管理器、服务名全部自动探测，拿到就跑
 - **端口自动回退** — 53 被别的进程占用时自动换到 5353/5533，不会失败退出
 - **开箱即用** — 自动生成 PKI，直接产出内嵌证书的 `.ovpn`，导入即用
-- **职责单一** — 只负责 UDP 53 隧道；TCP/UDP 中转由配套脚本 [`reality-relay.sh`](#配套脚本reality-relaysh) 单独完成
 - **systemd 全托管** — 服务、防火墙、qdisc 全部开机自恢复
 
 ---
@@ -68,7 +53,6 @@ curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh 
 ```
 .
 ├── vpn53.sh                  UDP/53 隧道部署
-├── reality-relay.sh          TCP/UDP 中转（独立）
 ├── scripts/
 │   └── lint.sh               本地静态检查（bash -n + shellcheck + shfmt）
 ├── docs/
@@ -220,69 +204,6 @@ VPN_PORT=53 CLIENT_NAME=phone sudo -E bash vpn53.sh
 
 ---
 
-## 配套脚本：reality-relay.sh
-
-中转是**独立工具**，和隧道部署解耦。不需要中转的人完全不用碰它。
-
-适用场景：节点落地在境外，但所在网络不允许直连境外 IP。让这台国内服务器做一层透明 TCP/UDP 转发。
-
-```
-客户端 --TCP 443--> 本机 --DNAT--> 境外节点 --端到端TLS--> 目标
-                    （不改包内容，不持有密钥）
-```
-
-### 用法
-
-```bash
-# 把本机 443 转发到境外节点的 443
-sudo bash reality-relay.sh -t 45.192.200.241:443
-
-# 目标在非标准端口
-sudo bash reality-relay.sh -t 45.192.200.241:13816
-
-# 避免占用 443，改用 8443
-sudo bash reality-relay.sh -t 45.192.200.241:13816 -l 8443
-
-# 同时转 TCP 和 UDP
-sudo bash reality-relay.sh -t 45.192.200.241:8443 -l 443 -P both
-
-# 查看现有规则
-sudo bash reality-relay.sh --list
-
-# 撤销
-sudo bash reality-relay.sh -t 45.192.200.241:13816 --remove
-```
-
-跑完会打印需要放行的端口。客户端只需把节点地址改成 `本机公网IP:转发端口`，**SNI / publicKey / shortId / fingerprint 全部保持原样** —— 因为中转不解密，TLS 是端到端建立的。
-
-### 为什么单拎出来
-
-| | 放在 vpn53.sh 里 | 独立脚本 |
-|---|---|---|
-| 只建隧道 | 要记得不传中转参数 | 天然不涉及 |
-| 改中转目标 | 重跑整个部署脚本 | 一条 `--remove` + 一条新增 |
-| 多目标/多端口 | 参数爆炸 | `-t` 可重复 |
-| 误配影响 | 隧道和转发一起坏 | 互不牵连 |
-
-### 最容易踩的坑
-
-DNAT 规则**必须**限定入站网卡：
-
-```
-iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 443 -j DNAT --to-destination ...
-                          ^^^^^^
-```
-
-漏掉 `-i eth0` 的话，规则会匹配**任意来源**的 443，包括从 VPN 隧道（`tun0`）进来的流量。结果就是隧道用户访问任何 HTTPS 网站都被送到境外中转节点，浏览器报：
-
-```
-ERR_CERT_COMMON_NAME_INVALID
-```
-
-脚本已强制加 `-i`，不需要手动处理。
-
----
-
 ## 多设备
 
 每台设备一张独立证书，便于单独吊销：
@@ -370,28 +291,24 @@ Options error: --ca fails with '/root/pki/ca.crt': No such file or directory (er
 <details>
 <summary><b>浏览器报 ERR_CERT_COMMON_NAME_INVALID</b></summary>
 
-`reality-relay.sh` 配了 443 转发，但 DNAT 规则没限制入站网卡，隧道内的 HTTPS 被一并劫持到了境外节点。
+服务器上手工加过 443 的 DNAT，但没限定入站网卡，隧道内的 HTTPS 被一并劫持到了别的服务器。
 
 检查：
 
 ```bash
-sudo bash reality-relay.sh --list
+iptables -t nat -L PREROUTING -n -v | grep 443
 ```
 
-`in` 列（第 4 列）必须是网卡名，不能是 `*`。
+第 4 列（`in`）必须是网卡名，不能是 `*`。
 
-修：
+删掉那条规则：
 
 ```bash
-sudo bash reality-relay.sh -t 1.2.3.4:8443 --remove
-sudo bash reality-relay.sh -t 1.2.3.4:8443
+iptables -t nat -D PREROUTING -p tcp --dport 443 -j DNAT --to-destination <目标>
+netfilter-persistent save
 ```
 
-或者换个不冲突的端口，彻底避开：
-
-```bash
-sudo bash reality-relay.sh -t 1.2.3.4:8443 -l 8443
-```
+如果确实需要 443 转发，必须带 `-i <网卡>`，并且优先考虑换用非 443 端口，彻底避开与正常 HTTPS 的冲突。
 </details>
 
 <details>
@@ -463,25 +380,11 @@ mtr -r -c 20 <target-ip>
 
 ## 卸载
 
-两个工具各自独立卸载。
-
-**隧道：**
-
 ```bash
 sudo bash vpn53.sh --uninstall
 ```
 
 删除服务、配置、iptables 规则和 qdisc 服务，保留 PKI（如需彻底删除：`rm -rf /root/vpn-pki`）。
-
-**中转：**
-
-```bash
-# 撤销某个目标
-sudo bash reality-relay.sh -t 1.2.3.4:8443 --remove
-
-# 或者清掉某个端口上的全部转发
-sudo bash reality-relay.sh -t 1.2.3.4:8443 -l 443 --remove
-```
 
 ---
 
