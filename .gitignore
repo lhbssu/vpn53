@@ -1,0 +1,20 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Local test artifacts
+*.log
+*.ovpn
+!examples/*.ovpn
+*.crt
+*.key
+*.pem
+*.tar.gz
+pki/
+vpn-pki/
+
+# Never commit real credentials
+.env
+secrets/

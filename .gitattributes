@@ -1,0 +1,13 @@
+# Normalize line endings: these are shell scripts and must stay LF,
+# otherwise they break on Linux with "bad interpreter" errors.
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.ovpn  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.conf  text eol=lf
+
+# Binary / generated artifacts
+*.png   binary
+*.tar.gz binary
