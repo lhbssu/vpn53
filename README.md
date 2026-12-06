@@ -69,13 +69,15 @@ curl -fsSL https://raw.githubusercontent.com/<user>/<repo>/main/reality-relay.sh
 .
 ├── vpn53.sh                  UDP/53 隧道部署
 ├── reality-relay.sh          TCP/UDP 中转（独立）
+├── scripts/
+│   └── lint.sh               本地静态检查（bash -n + shellcheck + shfmt）
 ├── docs/
 │   └── troubleshooting.md    完整排查手册
 ├── examples/
 │   └── client-template.ovpn  客户端配置模板（占位符，勿直接用）
 ├── CHANGELOG.md
 ├── LICENSE                   MIT
-└── .github/workflows/lint.yml  shellcheck + bash -n
+└── .github/workflows/lint.yml  CI（可选，需 token 带 workflow scope）
 ```
 
 ---
