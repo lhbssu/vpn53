@@ -10,11 +10,11 @@
 两者互不依赖，可以单独用，也可以一起用。
 
 ```bash
-# 只要隧道
-curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/vpn53.sh | bash
+# 只要隧道（需要 root）
+curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/vpn53.sh | sudo bash
 
-# 只要中转
-curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh | bash -s -- -t 1.2.3.4:8443
+# 只要中转（需要 root）
+curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh | sudo bash -s -- -t 1.2.3.4:8443
 ```
 
 > 推荐下载后审阅再执行：
