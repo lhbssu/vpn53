@@ -11,15 +11,15 @@
 
 ```bash
 # 只要隧道
-curl -fsSL https://raw.githubusercontent.com/<user>/<repo>/main/vpn53.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/vpn53.sh | bash
 
 # 只要中转
-curl -fsSL https://raw.githubusercontent.com/<user>/<repo>/main/reality-relay.sh | bash -s -- -t 1.2.3.4:8443
+curl -fsSL https://raw.githubusercontent.com/lhbssu/vpn53/main/reality-relay.sh | bash -s -- -t 1.2.3.4:8443
 ```
 
 > 推荐下载后审阅再执行：
 > ```bash
-> curl -fsSLO https://raw.githubusercontent.com/<user>/<repo>/main/vpn53.sh
+> curl -fsSLO https://raw.githubusercontent.com/lhbssu/vpn53/main/vpn53.sh
 > less vpn53.sh
 > sudo bash vpn53.sh
 > ```
